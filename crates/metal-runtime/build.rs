@@ -14,10 +14,24 @@ use std::{
     process::Command,
 };
 
+fn tool_command(env_var: &str, xcrun_tool: &str) -> Command {
+    println!("cargo:rerun-if-env-changed={env_var}");
+    if let Ok(bin) = env::var(env_var)
+        && !bin.trim().is_empty()
+    {
+        return Command::new(bin.trim());
+    }
+    let mut cmd = Command::new("xcrun");
+    cmd.arg(xcrun_tool);
+    cmd
+}
+
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let shaders_dir = manifest_dir.join("shaders");
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
+    let module_cache_dir = out_dir.join("metal-module-cache");
+    let _ = fs::create_dir_all(&module_cache_dir);
 
     println!("cargo:rerun-if-changed={}", shaders_dir.display());
 
@@ -34,8 +48,9 @@ fn main() {
         shaders_dir.display()
     );
 
-    let metal4_supported = Command::new("xcrun")
-        .args(["metal", "-std=metal4.0", "-x", "metal", "-E", "-"])
+    let cache_flag = format!("-fmodules-cache-path={}", module_cache_dir.display());
+    let metal4_supported = tool_command("UNLIMITED_SVG_METAL_BIN", "metal")
+        .args(["-std=metal4.0", &cache_flag, "-x", "metal", "-E", "-"])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -56,32 +71,37 @@ fn main() {
             .and_then(OsStr::to_str)
             .expect("invalid shader filename");
         let air_path = out_dir.join(format!("{stem}.air"));
-        compile_metal_to_air(shader, &shaders_dir, &air_path, std_flag);
+        compile_metal_to_air(shader, &shaders_dir, &air_path, std_flag, &cache_flag);
         air_files.push(air_path);
     }
 
     let metallib_path = out_dir.join("unlimited_svg_metal4.metallib");
-    let status = Command::new("xcrun")
-        .arg("metallib")
+    let status = tool_command("UNLIMITED_SVG_METALLIB_BIN", "metallib")
         .args(&air_files)
         .arg("-o")
         .arg(&metallib_path)
         .status()
-        .expect("failed to invoke xcrun metallib");
+        .expect("failed to invoke metallib");
     assert!(
         status.success(),
-        "xcrun metallib failed while linking {}",
+        "metallib failed while linking {}",
         metallib_path.display()
     );
 }
 
-fn compile_metal_to_air(shader: &Path, include_dir: &Path, air_path: &Path, std_flag: &str) {
-    let status = Command::new("xcrun")
+fn compile_metal_to_air(
+    shader: &Path,
+    include_dir: &Path,
+    air_path: &Path,
+    std_flag: &str,
+    cache_flag: &str,
+) {
+    let status = tool_command("UNLIMITED_SVG_METAL_BIN", "metal")
         .args([
-            "metal",
             std_flag,
             "-O2",
             "-ffast-math",
+            cache_flag,
             "-I",
             include_dir.to_str().unwrap_or("."),
             "-c",
@@ -90,10 +110,10 @@ fn compile_metal_to_air(shader: &Path, include_dir: &Path, air_path: &Path, std_
         .arg("-o")
         .arg(air_path)
         .status()
-        .expect("failed to invoke xcrun metal");
+        .expect("failed to invoke metal compiler");
     assert!(
         status.success(),
-        "xcrun metal ({std_flag}) failed for {}",
+        "metal ({std_flag}) failed for {}",
         shader.display()
     );
 }
