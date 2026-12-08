@@ -1,0 +1,42 @@
+[package]
+name = "unlimited-svg-metal-runtime"
+description = "Zero-MLX native Apple Metal 4 AOT runtime, static arena allocator, parallel safetensors loader, and fused Vision + MoE compute kernels for Unlimited-SVG"
+categories = ["graphics", "hardware-support", "science"]
+keywords = ["metal", "apple-silicon", "svg", "moe", "inference"]
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+documentation.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme.workspace = true
+
+[dependencies]
+dispatch2.workspace = true
+half.workspace = true
+objc2.workspace = true
+objc2-foundation.workspace = true
+objc2-metal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+unlimited-svg-core.workspace = true
+
+# Isolated unsafe FFI boundary crate for objc2-metal GPU buffer & dispatch calls (`clade:DES-401`).
+# All higher-level crates (`crates/unlimited-svg`, `apps/*`) keep `unsafe_code = "forbid"`.
+[lints.rust]
+unsafe_code = "warn"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+rust_2024_compatibility = { level = "warn", priority = -1 }
+
+[lints.clippy]
+dbg_macro = "warn"
+expect_used = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
