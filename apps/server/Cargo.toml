@@ -7,11 +7,11 @@ version.workspace = true
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
-documentation.workspace = true
+homepage.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 readme.workspace = true
-include = ["src/**", "assets/**", "Cargo.toml", "README.md"]
+include = ["src/**", "assets/**", "Cargo.toml", "README.md", "LICENSE.md"]
 
 [dependencies]
 anyhow.workspace = true

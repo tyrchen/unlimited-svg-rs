@@ -80,6 +80,45 @@ interface HistoryDetail extends HistorySummary {
 type ViewMode = 'split' | 'vector' | 'code';
 type CanvasBg = 'checker' | 'light' | 'dark';
 
+interface PresetSample {
+  id: string;
+  label: string;
+  tag: string;
+  filename: string;
+  url: string;
+}
+
+const PRESET_SAMPLES: PresetSample[] = [
+  {
+    id: 'prism-icon',
+    label: 'Prism Icon',
+    tag: 'App Icon',
+    filename: 'prism-icon.jpg',
+    url: '/samples/prism-icon.jpg',
+  },
+  {
+    id: 'alpine-sunset',
+    label: 'Alpine Sunset',
+    tag: 'Illustration',
+    filename: 'alpine-sunset.jpg',
+    url: '/samples/alpine-sunset.jpg',
+  },
+  {
+    id: 'neural-chip',
+    label: 'Neural Chip',
+    tag: 'Isometric',
+    filename: 'neural-chip.jpg',
+    url: '/samples/neural-chip.jpg',
+  },
+  {
+    id: 'bauhaus-poster',
+    label: 'Bauhaus Arch',
+    tag: 'Geometric',
+    filename: 'bauhaus-poster.png',
+    url: '/samples/bauhaus-poster.png',
+  },
+];
+
 /** Attempts to produce a renderable SVG string even mid-stream before `</svg>` arrives. */
 function makeProgressiveSvg(raw: string): string | null {
   const start = raw.indexOf('<svg');
@@ -185,6 +224,21 @@ export default function App() {
     setLiveTps(0);
     setStageText('Ready to trace');
   }, []);
+
+  const loadSample = useCallback(async (sample: PresetSample) => {
+    try {
+      setErrorMsg(null);
+      const resp = await fetch(sample.url);
+      if (!resp.ok) {
+        throw new Error(`Failed to load sample (${resp.status})`);
+      }
+      const blob = await resp.blob();
+      const file = new File([blob], sample.filename, { type: blob.type || 'image/png' });
+      await acceptFile(file);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    }
+  }, [acceptFile]);
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -476,6 +530,39 @@ export default function App() {
               )}
             </div>
 
+            {/* Preset Samples */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-medium" style={{ color: 'var(--fg-muted)' }}>
+                <span>Preset Samples</span>
+                <span className="text-[10px]">Click to load</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {PRESET_SAMPLES.map((s) => {
+                  const active = sourceName === s.filename;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => void loadSample(s)}
+                      disabled={running}
+                      title={`${s.label} (${s.tag})`}
+                      className="group relative overflow-hidden rounded-lg border p-0.5 transition-all disabled:opacity-50 cursor-pointer"
+                      style={{
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        background: 'var(--surface-muted)',
+                      }}
+                    >
+                      <img
+                        src={s.url}
+                        alt={s.label}
+                        className="aspect-square w-full rounded-md object-cover transition-transform group-hover:scale-105"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Parameters */}
             <div className="space-y-3 rounded-xl border p-3 text-xs" style={{ borderColor: 'var(--border)' }}>
               <div>
@@ -706,10 +793,37 @@ export default function App() {
                 {rawText || '<!-- Generated SVG source will stream here live -->'}
               </pre>
             ) : !sourceUrl && !svgDataUrl ? (
-              <div className="text-center space-y-2" style={{ color: 'var(--fg-muted)' }}>
-                <ImageIcon className="mx-auto h-10 w-10 opacity-30" />
-                <p className="text-sm font-medium">Upload or paste an image to start tracing</p>
-                <p className="text-xs">Runs 100% locally on Apple Silicon via Native Metal 4 AOT shaders</p>
+              <div className="max-w-lg text-center space-y-5" style={{ color: 'var(--fg-muted)' }}>
+                <div className="space-y-2">
+                  <ImageIcon className="mx-auto h-10 w-10 opacity-30" />
+                  <p className="text-sm font-medium" style={{ color: 'var(--fg)' }}>
+                    Upload, paste, or pick a preset sample to start tracing
+                  </p>
+                  <p className="text-xs">Runs 100% locally on Apple Silicon via Native Metal 4 AOT shaders</p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
+                  {PRESET_SAMPLES.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => void loadSample(s)}
+                      className="group overflow-hidden rounded-xl border p-1.5 transition-all hover:-translate-y-0.5 hover:border-[#d97757] cursor-pointer"
+                      style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
+                    >
+                      <img
+                        src={s.url}
+                        alt={s.label}
+                        className="aspect-square w-full rounded-lg object-cover"
+                      />
+                      <div className="mt-1.5 px-0.5">
+                        <div className="truncate text-[11px] font-medium" style={{ color: 'var(--fg)' }}>
+                          {s.label}
+                        </div>
+                        <div className="text-[10px]">{s.tag}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : viewMode === 'vector' ? (
               <div

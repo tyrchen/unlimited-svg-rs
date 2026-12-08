@@ -207,6 +207,12 @@ async fn main() -> Result<()> {
             }
 
             if json {
+                if let (Some(out_path), Some(svg)) = (&output, &result.svg)
+                    && out_path != std::path::Path::new("-")
+                {
+                    std::fs::write(out_path, svg)
+                        .with_context(|| format!("failed to write {}", out_path.display()))?;
+                }
                 println!("{}", serde_json::to_string_pretty(&result)?);
                 return Ok(());
             }

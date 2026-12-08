@@ -9,7 +9,7 @@ authors = ["Tyr Chen <tyr.chen@gmail.com>"]
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
-documentation = "https://docs.rs/unlimited-svg"
+homepage = "https://tyrchen.github.io/unlimited-svg-rs/"
 repository = "https://github.com/tyrchen/unlimited-svg-rs"
 readme = "README.md"
 

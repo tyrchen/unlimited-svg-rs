@@ -8,6 +8,14 @@ build: web-build
 release-build: web-build
 	@cargo build --release --workspace
 
+release-archive: release-build
+	@ver=$$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1); \
+	tdir=$$(cargo metadata --no-deps --format-version 1 | python3 -c "import sys,json; print(json.load(sys.stdin)['target_directory'])"); \
+	archive="$${tdir}/release/unlimited-svg-v$${ver}-aarch64-apple-darwin.tar.gz"; \
+	tar -czf "$$archive" -C "$${tdir}/release" unlimited-svg; \
+	(cd "$${tdir}/release" && shasum -a 256 "unlimited-svg-v$${ver}-aarch64-apple-darwin.tar.gz" > "unlimited-svg-v$${ver}-aarch64-apple-darwin.tar.gz.sha256"); \
+	ls -lh "$$archive" "$${archive}.sha256" && cat "$${archive}.sha256"
+
 install: web-build
 	@cargo install --path apps/cli --locked --force
 
@@ -74,4 +82,4 @@ release:
 update-submodule:
 	@git submodule update --init --recursive --remote
 
-.PHONY: web-build build release-build install check fmt lint test audit package-check ci doc-backend check-agent-sync release update-submodule
+.PHONY: web-build build release-build release-archive install check fmt lint test audit package-check ci doc-backend check-agent-sync release update-submodule

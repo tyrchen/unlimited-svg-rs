@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#faf7ef"/>
+      <stop offset="1" stop-color="#eee5d2"/>
+    </linearGradient>
+    <linearGradient id="warm-disc" x1="550" y1="199" x2="800" y2="399" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e9754b"/>
+      <stop offset="1" stop-color="#d65e3b"/>
+    </linearGradient>
+    <linearGradient id="cool-disc" x1="352" y1="520" x2="480" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3c8e87"/>
+      <stop offset="1" stop-color="#2b6b65"/>
+    </linearGradient>
+    <linearGradient id="arch-fill" x1="660" y1="330" x2="660" y2="874" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1e385b"/>
+      <stop offset="1" stop-color="#11233e"/>
+    </linearGradient>
+  </defs>
+  <g id="background">
+    <path fill="url(#paper)" d="M0 0H1024V1024H0Z"/>
+  </g>
+  <g id="rounded-frame">
+    <path fill="#1b1b19" fill-rule="evenodd" d="M101 67H923C942 67 957 82 957 101V923C957 942 942 957 923 957H101C82 957 67 942 67 923V101C67 82 82 67 101 67ZM101 77C88 77 77 88 77 101V923C77 936 88 947 101 947H923C936 947 947 936 947 923V101C947 88 936 77 923 77Z"/>
+  </g>
+  <g id="document">
+    <path fill="#edb449" d="M151 150H295C304 150 311 157 311 166V794H132V169C132 158 140 150 151 150Z"/>
+    <path fill="#1a1a18" d="M132 330 312 150V330Z"/>
+  </g>
+  <g id="document-pivot">
+    <path fill="#faf7ef" d="M282 490C282 523 255 550 222 550 189 550 162 523 162 490 162 457 189 430 222 430 255 430 282 457 282 490Z"/>
+    <path fill="#d05530" d="M250 490C250 506 238 518 222 518 207 518 194 506 194 490 194 475 207 462 222 462 238 462 250 475 250 490Z"/>
+  </g>
+  <g id="document-tab">
+    <path fill="#1b1b19" d="M366 150H458C466 150 472 156 472 164 472 172 466 178 458 178H366C358 178 352 172 352 164 352 156 358 150 366 150Z"/>
+    <path fill="#3c8e87" d="M366 198H422C430 198 436 204 436 212 436 220 430 226 422 226H366C358 226 352 220 352 212 352 204 358 198 366 198Z"/>
+  </g>
+  <g id="rear-arch">
+    <path fill="url(#warm-disc)" d="M826 310C826 391 760 457 679 457 598 457 532 391 532 310 532 229 598 163 679 163 760 163 826 229 826 310Z"/>
+    <path fill="#f6c64f" d="M781 260C781 291 756 316 725 316 694 316 669 291 669 260 669 229 694 204 725 204 756 204 781 229 781 260Z"/>
+  </g>
+  <g id="side-block">
+    <path fill="url(#cool-disc)" d="M352 520C399 520 443 532 480 554V780H352Z"/>
+  </g>
+  <g id="arched-inner-shadow">
+    <path fill="url(#arch-fill)" d="M480 874V510C480 411 560 330 659 330 758 330 840 411 840 510V874Z"/>
+  </g>
+  <g id="inner-opening">
+    <path fill="#faf7ef" d="M565 874V565C565 513 607 470 659 470 712 470 755 513 755 565V874Z"/>
+  </g>
+  <g id="stepped-bottom-panel">
+    <path fill="#e97850" d="M565 874V810H620V755H675V700H755V874Z"/>
+  </g>
+  <g id="document-base">
+    <path fill="#1a1a18" d="M150 794H425C434 794 441 801 441 810V857C441 866 434 874 425 874H150C140 874 132 866 132 857V810C132 801 140 794 150 794Z"/>
+    <path fill="#f6c64f" d="M410 834C410 845 401 854 390 854 379 854 370 845 370 834 370 823 379 814 390 814 401 814 410 823 410 834Z"/>
+  </g>
+</svg>

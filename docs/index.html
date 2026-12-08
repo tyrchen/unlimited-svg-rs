@@ -1,0 +1,1666 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>unlimited-svg-rs — Zero-MLX Native Apple Metal 4 Image-to-SVG Engine</title>
+    <meta
+      name="description"
+      content="Pure Rust, Zero-MLX native Apple Metal 4 image-to-SVG inference engine, CLI, HTTP/SSE server, and embedded Web Studio for baidu/Unlimited-SVG. Up to 270.7 tok/s at 3.83 GiB flat VRAM."
+    />
+    <script>
+      try {
+        if (localStorage.getItem("usvg_pages_theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {}
+    </script>
+    <style>
+      :root {
+        --bg: #faf9f5;
+        --surface: #f0eee6;
+        --surface-2: #ffffff;
+        --border: #e5e2d9;
+        --ink: #141413;
+        --muted: #6b685e;
+        --subtle: #8c887d;
+        --accent: #d97757;
+        --accent-hover: #c66647;
+        --accent-soft: rgba(217, 119, 87, 0.13);
+        --code-bg: #1c1b19;
+        --code-ink: #f4f3ee;
+        --bar-track: #e6e3d8;
+        --bar-other: #b5b0a2;
+        --green: #2c7a56;
+        --danger: #b84a39;
+      }
+
+      html.dark {
+        --bg: #262624;
+        --surface: #1f1e1c;
+        --surface-2: #2e2d2a;
+        --border: #3a3935;
+        --ink: #f4f3ee;
+        --muted: #a6a39a;
+        --subtle: #7e7b72;
+        --accent: #e08263;
+        --accent-hover: #d97757;
+        --accent-soft: rgba(217, 119, 87, 0.18);
+        --code-bg: #171614;
+        --code-ink: #f4f3ee;
+        --bar-track: #353430;
+        --bar-other: #68655c;
+        --green: #4fb382;
+        --danger: #e07665;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", sans-serif;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .serif {
+        font-family: ui-serif, Georgia, Cambria, "Iowan Old Style", "Songti SC", "Times New Roman", serif;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Navbar */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        backdrop-filter: blur(12px);
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 62px;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font-size: 14px;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .nav-links a:hover {
+        color: var(--ink);
+        text-decoration: none;
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+
+      .pill-btn:hover {
+        border-color: var(--accent);
+      }
+
+      /* Hero */
+      .hero {
+        padding: 72px 0 44px;
+        text-align: center;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 20px;
+      }
+
+      .hero h1 {
+        margin: 0 auto 18px;
+        max-width: 820px;
+        font-size: clamp(32px, 5vw, 54px);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 600;
+      }
+
+      .hero p.lead {
+        margin: 0 auto 30px;
+        max-width: 720px;
+        font-size: 17px;
+        color: var(--muted);
+      }
+
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 42px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 20px;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      }
+
+      .btn:hover {
+        text-decoration: none;
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--accent);
+      }
+
+      /* KPI grid */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        text-align: left;
+      }
+
+      .kpi {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+      }
+
+      .kpi-val {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--accent);
+        line-height: 1.15;
+      }
+
+      .kpi-label {
+        margin-top: 6px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .kpi-sub {
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Sections */
+      section {
+        padding: 58px 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+
+      h2 {
+        margin: 0 0 10px;
+        font-size: clamp(24px, 3.2vw, 34px);
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .sec-desc {
+        margin: 0 0 28px;
+        max-width: 720px;
+        color: var(--muted);
+        font-size: 15.5px;
+      }
+
+      /* Interactive Showcase */
+      .showcase-grid {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .sample-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .sample-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+        padding: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--ink);
+        cursor: pointer;
+        transition: border-color 0.15s, transform 0.12s, background 0.15s;
+      }
+
+      .sample-card:hover {
+        border-color: var(--accent);
+        transform: translateX(2px);
+      }
+
+      .sample-card.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .sample-card img {
+        width: 58px;
+        height: 58px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+
+      .sample-card-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .sample-card-meta {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .stage-panel {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .stage-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 12.5px;
+      }
+
+      .seg-group {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--surface-2);
+      }
+
+      .seg-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .seg-btn.active {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .stage-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .compare-frame {
+        position: relative;
+        width: min(100%, 460px);
+        aspect-ratio: 1 / 1;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        user-select: none;
+        touch-action: none;
+      }
+
+      .bg-checker {
+        background-image:
+          linear-gradient(45deg, rgba(128, 128, 128, 0.14) 25%, transparent 25%),
+          linear-gradient(-45deg, rgba(128, 128, 128, 0.14) 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.14) 75%),
+          linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.14) 75%);
+        background-size: 18px 18px;
+        background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      }
+
+      .bg-light {
+        background: #ffffff;
+      }
+
+      .bg-dark {
+        background: #171614;
+      }
+
+      .compare-frame img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+
+      .compare-overlay {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .compare-divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--accent);
+        pointer-events: none;
+      }
+
+      .compare-handle {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+      }
+
+      .frame-tag {
+        position: absolute;
+        top: 12px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #fff;
+        pointer-events: none;
+      }
+
+      .frame-tag-left {
+        left: 12px;
+        background: rgba(20, 20, 19, 0.72);
+      }
+
+      .frame-tag-right {
+        right: 12px;
+        background: var(--accent);
+      }
+
+      .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: min(100%, 460px);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .slider-row input[type="range"] {
+        flex: 1;
+        accent-color: var(--accent);
+      }
+
+      .svg-code-box {
+        width: 100%;
+        max-height: 460px;
+        overflow: auto;
+        margin: 0;
+        padding: 16px;
+        border-radius: 12px;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .stage-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .tag-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .tag-pill {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--ink);
+      }
+
+      /* Feature Cards */
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+      }
+
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16.5px;
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      /* Charts & Table */
+      .chart-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+
+      .chart-card {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+      }
+
+      .chart-card h3 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+
+      .chart-sub {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .bar-row {
+        margin-bottom: 14px;
+      }
+
+      .bar-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+
+      .bar-track {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--bar-track);
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+
+      .bar-fill.primary {
+        background: var(--accent);
+      }
+
+      .bar-fill.green {
+        background: var(--green);
+      }
+
+      .bar-fill.muted {
+        background: var(--bar-other);
+      }
+
+      .bar-fill.danger {
+        background: var(--danger);
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface-2);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+
+      th,
+      td {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      th {
+        background: var(--surface);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .hl {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      /* Code Tabs */
+      .code-shell {
+        background: var(--code-bg);
+        color: var(--code-ink);
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      .code-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        flex-wrap: wrap;
+      }
+
+      .tab-list {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .tab-btn {
+        border: 0;
+        background: transparent;
+        color: #a6a39a;
+        padding: 6px 11px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .tab-btn.active {
+        background: rgba(217, 119, 87, 0.22);
+        color: #fff;
+      }
+
+      .copy-btn {
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: transparent;
+        color: #f4f3ee;
+        border-radius: 7px;
+        padding: 5px 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .copy-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .code-pre {
+        margin: 0;
+        padding: 18px 20px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      /* Architecture */
+      .arch-flow {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+
+      .arch-box {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+      }
+
+      .arch-step {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .arch-box h3 {
+        margin: 6px 0;
+        font-size: 15.5px;
+      }
+
+      .arch-box p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 34px 0 48px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      @media (max-width: 900px) {
+        .kpi-grid,
+        .card-grid,
+        .chart-grid,
+        .arch-flow,
+        .showcase-grid {
+          grid-template-columns: 1fr;
+        }
+        .nav-links {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container nav">
+        <a class="brand" href="#">
+          <span class="brand-mark mono">SVG</span>
+          <span>unlimited-svg-rs</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#showcase" data-i18n="nav_showcase">Showcase</a>
+          <a href="#features" data-i18n="nav_features">Features</a>
+          <a href="#benchmarks" data-i18n="nav_benchmarks">Benchmarks</a>
+          <a href="#quickstart" data-i18n="nav_quickstart">Quickstart</a>
+          <a href="#architecture" data-i18n="nav_arch">Architecture</a>
+        </nav>
+        <div class="nav-actions">
+          <button id="lang-toggle" class="pill-btn" type="button">中文</button>
+          <button id="theme-toggle" class="pill-btn" type="button">Dark</button>
+          <a class="pill-btn" href="https://github.com/tyrchen/unlimited-svg-rs" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <div class="container hero">
+        <div class="badge mono" data-i18n="hero_badge">
+          v0.1.0 · Zero-MLX Metal 4 AOT · 193 KB Metallib · 32/32 Bit-Exact Parity
+        </div>
+        <h1 class="serif" data-i18n="hero_title">
+          Image-to-SVG at 270 tok/s on Native Apple Metal 4.
+        </h1>
+        <p class="lead" data-i18n="hero_lead">
+          A pure Rust, Zero-MLX, zero-Python inference engine, unified CLI, HTTP/SSE server, and embedded Web Studio for
+          baidu/Unlimited-SVG — turning raster icons, illustrations, and diagrams into clean semantic SVG at 3.83 GiB flat VRAM.
+        </p>
+        <div class="cta-row">
+          <a
+            class="btn btn-primary"
+            href="https://github.com/tyrchen/unlimited-svg-rs/releases"
+            target="_blank"
+            rel="noreferrer"
+            data-i18n="cta_download"
+            >Download macOS Release</a
+          >
+          <a class="btn btn-secondary" href="#showcase" data-i18n="cta_showcase">Try Interactive Showcase</a>
+          <a
+            class="btn btn-secondary"
+            href="https://crates.io/crates/unlimited-svg"
+            target="_blank"
+            rel="noreferrer"
+            >crates.io</a
+          >
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono">270.7 tok/s</div>
+            <div class="kpi-label" data-i18n="kpi1_label">Q4 Metal 4 Decode Speed</div>
+            <div class="kpi-sub" data-i18n="kpi1_sub">24× faster than PyTorch MPS · 178.9 tok/s in full BF16</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono">3.83 GiB</div>
+            <div class="kpi-label" data-i18n="kpi2_label">Flat Bounded GPU VRAM</div>
+            <div class="kpi-sub" data-i18n="kpi2_sub">19× less RAM than PyTorch MPS (72.66 GiB OOM fixed)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono">32 / 32</div>
+            <div class="kpi-label" data-i18n="kpi3_label">Bit-Exact Greedy Parity</div>
+            <div class="kpi-sub" data-i18n="kpi3_sub">Verified against PyTorch FP32 CPU in both BF16 &amp; Q4</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono">0.71 s</div>
+            <div class="kpi-label" data-i18n="kpi4_label">Cold Model Load (3.34B)</div>
+            <div class="kpi-sub" data-i18n="kpi4_sub">Parallel direct-pread + GPU online quantization</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Showcase -->
+      <section id="showcase">
+        <div class="container">
+          <div class="eyebrow" data-i18n="show_eyebrow">Real Metal 4 Outputs</div>
+          <h2 class="serif" data-i18n="show_title">Interactive Original vs. Traced SVG Comparison.</h2>
+          <p class="sec-desc" data-i18n="show_desc">
+            Every SVG below was generated locally on Apple M5 Pro by unlimited-svg-rs (BF16, temperature 0.0, 7.29 GiB flat VRAM).
+            Drag the slider to compare the original raster PNG against the live browser-rendered SVG, or inspect the generated markup.
+          </p>
+
+          <div class="showcase-grid">
+            <div class="sample-list" id="sample-list"></div>
+
+            <div class="stage-panel">
+              <div class="stage-toolbar">
+                <div class="seg-group">
+                  <button class="seg-btn active" type="button" data-mode="split" data-i18n="mode_split">Split Compare</button>
+                  <button class="seg-btn" type="button" data-mode="vector" data-i18n="mode_vector">SVG Only</button>
+                  <button class="seg-btn" type="button" data-mode="code" data-i18n="mode_code">SVG Source</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div class="seg-group">
+                    <button class="seg-btn active" type="button" data-bg="checker" data-i18n="bg_checker">Grid</button>
+                    <button class="seg-btn" type="button" data-bg="light" data-i18n="bg_light">Light</button>
+                    <button class="seg-btn" type="button" data-bg="dark" data-i18n="bg_dark">Dark</button>
+                  </div>
+                  <a id="download-svg" class="pill-btn" href="samples/prism-icon.svg" download data-i18n="btn_download_svg">Download .svg</a>
+                </div>
+              </div>
+
+              <div class="stage-body">
+                <div id="compare-wrap" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;">
+                  <div id="compare-frame" class="compare-frame bg-checker">
+                    <img id="img-original" src="samples/prism-icon.jpg" alt="Original raster" />
+                    <div id="compare-overlay" class="compare-overlay" style="clip-path: inset(0 0 0 50%);">
+                      <img id="img-svg" src="samples/prism-icon.svg" alt="Generated SVG" />
+                    </div>
+                    <div id="compare-divider" class="compare-divider" style="left: 50%;"></div>
+                    <div id="compare-handle" class="compare-handle" style="left: 50%;">⇄</div>
+                    <span id="tag-left" class="frame-tag frame-tag-left" data-i18n="tag_original">Original PNG</span>
+                    <span id="tag-right" class="frame-tag frame-tag-right" data-i18n="tag_svg">Metal 4 SVG</span>
+                  </div>
+
+                  <div id="slider-row" class="slider-row">
+                    <span data-i18n="tag_original">Original PNG</span>
+                    <input id="split-slider" type="range" min="0" max="100" value="50" />
+                    <span data-i18n="tag_svg">Metal 4 SVG</span>
+                  </div>
+                </div>
+
+                <pre id="svg-code-box" class="svg-code-box mono" style="display:none;"></pre>
+              </div>
+
+              <div class="stage-footer">
+                <div id="sample-metrics" class="mono"></div>
+                <div id="sample-tags" class="tag-pills"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features">
+        <div class="container">
+          <div class="eyebrow" data-i18n="feat_eyebrow">Engineered for Apple Silicon</div>
+          <h2 class="serif" data-i18n="feat_title">One 16 MB binary. Zero Python. Zero MLX.</h2>
+          <p class="sec-desc" data-i18n="feat_desc">
+            Built from scratch for baidu/Unlimited-SVG's DeepEncoder (SAM-ViT-B + CLIP-L-14) and 12-layer DeepseekV2 64-expert MoE architecture.
+          </p>
+
+          <div class="card-grid">
+            <div class="card">
+              <h3 data-i18n="f1_t">Zero-Materialization SAM FlashAttention</h3>
+              <p data-i18n="f1_d">
+                Fuses online softmax with decomposed relative positional bias (rel_pos_h/w) inside a single Metal 4 kernel — eliminating the 12.8 GB 4096×4096 global attention matrix that blows up PyTorch MPS.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f2_t">Metal 4 NAX + Fused 64-Expert MoE</h3>
+              <p data-i18n="f2_d">
+                Uses Apple M5 Neural Accelerators (mpp::tensor_ops::matmul2d) with automatic Metal 3.2 fallback for M1–M4, fusing Top-6 routing, SwiGLU, shared experts, and 4-byte GPU argmax into one MTLCommandBuffer per token.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f3_t">Load-Time GPU Online Quantization</h3>
+              <p data-i18n="f3_d">
+                Reads official BF16 safetensors via parallel direct-pread (0.71 s) and quantizes LLM MoE + LM head on GPU to Q8 (5.03 GiB) or Q4 (3.83 GiB) while keeping full BF16 DeepEncoder vision accuracy.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f4_t">Embedded Web Studio + Preset Samples</h3>
+              <p data-i18n="f4_d">
+                Run unlimited-svg serve --open to launch a warm editorial React 19 Studio bundled via rust-embed: 4 built-in preset samples, progressive live SSE SVG preview, split slider, and local SQLite trace history.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f5_t">Composable Rust Crate for Host Apps</h3>
+              <p data-i18n="f5_d">
+                Core crates enforce #![forbid(unsafe_code)] with all Metal FFI isolated inside unlimited-svg-metal-runtime. Embed SvgEngine::trace_file or trace_stream directly into Motif or desktop tools.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="f6_t">Static 18K KV Cache &amp; Auto HF Cache</h3>
+              <p data-i18n="f6_d">
+                Pre-allocated ScratchArena and static 18,432-token KV cache (1.05 GiB) keep memory completely flat even on 6,000-token landscape artworks. Automatically shares ~/.cache/huggingface/hub with resumable downloads.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Benchmarks -->
+      <section id="benchmarks">
+        <div class="container">
+          <div class="eyebrow" data-i18n="bench_eyebrow">Apple M5 Pro 64 GiB Measurements</div>
+          <h2 class="serif" data-i18n="bench_title">16–24× Faster Decode. 10–19× Less Memory.</h2>
+          <p class="sec-desc" data-i18n="bench_desc">
+            End-to-end measurements running baidu/Unlimited-SVG (3.34B) on a 64 GiB Apple M5 Pro comparing official PyTorch MPS against unlimited-svg-rs in BF16, Q8, and Q4 precisions.
+          </p>
+
+          <div class="chart-grid">
+            <div class="chart-card">
+              <h3 data-i18n="c1_title">Decode Throughput (tok/s · higher is better)</h3>
+              <div class="chart-sub" data-i18n="c1_sub">chime-icon.png greedy decode on Apple M5 Pro</div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · Q4 (3.83 GiB)</strong><span class="mono hl">270.7 tok/s (24.6×)</span></div>
+                <div class="bar-track"><div class="bar-fill primary" style="width: 100%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · Q8 (5.03 GiB)</strong><span class="mono">232.5 tok/s (21.1×)</span></div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 85.9%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · BF16 (7.29 GiB)</strong><span class="mono">178.9 tok/s (16.3×)</span></div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 66.1%;"></div></div>
+              </div>
+              <div class="bar-row" style="margin-bottom:0;">
+                <div class="bar-head"><span>PyTorch MPS (FP32)</span><span class="mono">~11.0 tok/s (1.0×)</span></div>
+                <div class="bar-track"><div class="bar-fill muted" style="width: 4.1%;"></div></div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <h3 data-i18n="c2_title">Peak GPU / Memory Footprint (GiB · lower is better)</h3>
+              <div class="chart-sub" data-i18n="c2_sub">Flat static arena vs. PyTorch MPS allocator growth</div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · Q4</strong><span class="mono hl">3.83 GiB (-94.7%)</span></div>
+                <div class="bar-track"><div class="bar-fill primary" style="width: 5.3%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · Q8</strong><span class="mono">5.03 GiB (-93.1%)</span></div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 6.9%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-head"><strong>unlimited-svg-rs · BF16</strong><span class="mono">7.29 GiB (-90.0%)</span></div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 10.0%;"></div></div>
+              </div>
+              <div class="bar-row" style="margin-bottom:0;">
+                <div class="bar-head"><span>PyTorch MPS (long decode)</span><span class="mono">72.66 GiB (OOM)</span></div>
+                <div class="bar-track"><div class="bar-fill danger" style="width: 100%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="t_img">Image</th>
+                  <th data-i18n="t_rt">Runtime / Precision</th>
+                  <th data-i18n="t_load">Cold Load</th>
+                  <th data-i18n="t_dec">Decode</th>
+                  <th data-i18n="t_tok">Tokens</th>
+                  <th data-i18n="t_tot">Total Time</th>
+                  <th data-i18n="t_mem">Peak Memory</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">chime-icon.png</td>
+                  <td>PyTorch MPS (f32)</td>
+                  <td class="mono">~18.0 s</td>
+                  <td class="mono">~11.0 tok/s</td>
+                  <td class="mono">~460</td>
+                  <td class="mono">~60.0 s</td>
+                  <td class="mono">72.66 GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">chime-icon.png</td>
+                  <td><strong>unlimited-svg-rs · Q4</strong></td>
+                  <td class="mono hl">0.71 s</td>
+                  <td class="mono hl">270.7 tok/s</td>
+                  <td class="mono">460</td>
+                  <td class="mono hl">7.57 s</td>
+                  <td class="mono hl">3.83 GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">chime-icon.png</td>
+                  <td><strong>unlimited-svg-rs · Q8</strong></td>
+                  <td class="mono">0.78 s</td>
+                  <td class="mono">232.5 tok/s</td>
+                  <td class="mono">460</td>
+                  <td class="mono">8.07 s</td>
+                  <td class="mono">5.03 GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">chime-icon.png</td>
+                  <td><strong>unlimited-svg-rs · BF16</strong></td>
+                  <td class="mono">1.08 s</td>
+                  <td class="mono">178.9 tok/s</td>
+                  <td class="mono">460</td>
+                  <td class="mono">9.57 s</td>
+                  <td class="mono">7.29 GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">architecture-deployment.png</td>
+                  <td>PyTorch MPS (f32)</td>
+                  <td class="mono">—</td>
+                  <td class="mono">~11.0 tok/s</td>
+                  <td class="mono">1,695</td>
+                  <td class="mono">167.12 s</td>
+                  <td class="mono">64+ GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">architecture-deployment.png</td>
+                  <td><strong>unlimited-svg-rs · BF16</strong></td>
+                  <td class="mono">1.08 s</td>
+                  <td class="mono hl">174.2 tok/s</td>
+                  <td class="mono">1,695</td>
+                  <td class="mono hl">16.64 s</td>
+                  <td class="mono">7.29 GiB</td>
+                </tr>
+                <tr>
+                  <td class="mono">neural-chip.png</td>
+                  <td><strong>unlimited-svg-rs · BF16</strong></td>
+                  <td class="mono">1.08 s</td>
+                  <td class="mono">157.3 tok/s</td>
+                  <td class="mono">5,211</td>
+                  <td class="mono">40.59 s</td>
+                  <td class="mono">7.29 GiB</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quickstart -->
+      <section id="quickstart">
+        <div class="container">
+          <div class="eyebrow" data-i18n="qs_eyebrow">60-Second Quickstart</div>
+          <h2 class="serif" data-i18n="qs_title">Zero setup. Auto Hugging Face cache.</h2>
+          <p class="sec-desc" data-i18n="qs_desc">
+            Install the prebuilt macOS binary or via cargo install, then launch the embedded Studio or embed unlimited-svg directly inside your Rust application.
+          </p>
+
+          <div class="code-shell">
+            <div class="code-tabs">
+              <div class="tab-list">
+                <button class="tab-btn active" type="button" data-tab="release" data-i18n="tab_release">macOS Release</button>
+                <button class="tab-btn" type="button" data-tab="cargo">Cargo Install</button>
+                <button class="tab-btn" type="button" data-tab="cli" data-i18n="tab_cli">CLI &amp; Studio</button>
+                <button class="tab-btn" type="button" data-tab="rust" data-i18n="tab_rust">Rust Crate API</button>
+              </div>
+              <button id="copy-code" class="copy-btn" type="button" data-i18n="btn_copy">Copy</button>
+            </div>
+            <pre id="code-content" class="code-pre mono"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architecture -->
+      <section id="architecture">
+        <div class="container">
+          <div class="eyebrow" data-i18n="arch_eyebrow">Clean Crate Architecture</div>
+          <h2 class="serif" data-i18n="arch_title">From Metal 4 compute kernels to embedded Studio.</h2>
+          <p class="sec-desc" data-i18n="arch_desc">
+            Every layer is published independently to crates.io with strict unsafe isolation and zero external ML runtime dependencies.
+          </p>
+
+          <div class="arch-flow">
+            <div class="arch-box">
+              <div class="arch-step mono">01 · unlimited-svg-core</div>
+              <h3 data-i18n="a1_t">Preprocess &amp; SVG Stats</h3>
+              <p data-i18n="a1_d">
+                #![forbid(unsafe_code)]. Official 2048×2048 EXIF + alpha-to-white + CatmullRom gray-pad preprocessing and roxmltree XML validation.
+              </p>
+            </div>
+            <div class="arch-box">
+              <div class="arch-step mono">02 · metal-runtime</div>
+              <h3 data-i18n="a2_t">193 KB Metal 4 AOT</h3>
+              <p data-i18n="a2_d">
+                Sole objc2-metal FFI boundary. 5 AOT shaders (SAM FlashAttention, NAX GEMM, Q8/Q4 online quantization, fused MoE, Split-KV decode) + MTLResidencySet.
+              </p>
+            </div>
+            <div class="arch-box">
+              <div class="arch-step mono">03 · unlimited-svg</div>
+              <h3 data-i18n="a3_t">DeepEncoder + MoE Engine</h3>
+              <p data-i18n="a3_d">
+                SAM-ViT-B (12L) + CLIP-L-14 (24L) + Projector -> 1,057 visual tokens -> 12L DeepseekV2 64-expert MoE with static 18K KV cache and SvgEngine API.
+              </p>
+            </div>
+            <div class="arch-box">
+              <div class="arch-step mono">04 · server &amp; cli</div>
+              <h3 data-i18n="a4_t">Single Binary + Studio</h3>
+              <p data-i18n="a4_d">
+                Dedicated OS-thread GPU actor, Axum HTTP/SSE routes, SQLite history, and rust-embed React 19 Studio with 4 built-in preset samples.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div>
+          <strong>unlimited-svg-rs</strong> · MIT License ·
+          <a href="https://github.com/tyrchen/unlimited-svg-rs" target="_blank" rel="noreferrer">GitHub</a> ·
+          <a href="https://crates.io/crates/unlimited-svg" target="_blank" rel="noreferrer">crates.io</a> ·
+          <a href="https://huggingface.co/baidu/Unlimited-SVG" target="_blank" rel="noreferrer">baidu/Unlimited-SVG</a>
+        </div>
+        <div class="mono">Zero-MLX Native Apple Metal 4</div>
+      </div>
+    </footer>
+
+    <script>
+      const SAMPLES = [
+        {
+          id: "prism-icon",
+          name_en: "Prism Icon",
+          name_zh: "折纸蜂鸟图标",
+          cat_en: "App Icon",
+          cat_zh: "应用图标",
+          orig: "samples/prism-icon.jpg",
+          svg: "samples/prism-icon.svg",
+          origKb: "652 KB PNG",
+          svgKb: "5.7 KB SVG",
+          tokens: 2213,
+          tps: "169.3 tok/s",
+          total: "20.18 s",
+          elements: 93,
+          tags: ["<path>×55", "<linearGradient>×7", "<g>×10", "<filter>×1"],
+        },
+        {
+          id: "alpine-sunset",
+          name_en: "Alpine Sunset",
+          name_zh: "日落雪山风景",
+          cat_en: "Flat Illustration",
+          cat_zh: "扁平插画",
+          orig: "samples/alpine-sunset.jpg",
+          svg: "samples/alpine-sunset.svg",
+          origKb: "1.1 MB PNG",
+          svgKb: "10.6 KB SVG",
+          tokens: 4218,
+          tps: "161.0 tok/s",
+          total: "33.05 s",
+          elements: 105,
+          tags: ["<use>×40", "<path>×17", "<linearGradient>×8", "<g>×12"],
+        },
+        {
+          id: "neural-chip",
+          name_en: "Neural Chip",
+          name_zh: "等距神经芯片",
+          cat_en: "Isometric Diagram",
+          cat_zh: "等距技术图",
+          orig: "samples/neural-chip.jpg",
+          svg: "samples/neural-chip.svg",
+          origKb: "773 KB PNG",
+          svgKb: "13.2 KB SVG",
+          tokens: 5211,
+          tps: "157.3 tok/s",
+          total: "40.59 s",
+          elements: 178,
+          tags: ["<path>×112", "<use>×22", "<linearGradient>×7", "<g>×15"],
+        },
+        {
+          id: "bauhaus-poster",
+          name_en: "Bauhaus Arch",
+          name_zh: "包豪斯几何拱门",
+          cat_en: "Geometric Poster",
+          cat_zh: "几何海报",
+          orig: "samples/bauhaus-poster.png",
+          svg: "samples/bauhaus-poster.svg",
+          origKb: "35 KB PNG",
+          svgKb: "3.2 KB SVG",
+          tokens: 1252,
+          tps: "172.3 tok/s",
+          total: "14.58 s",
+          elements: 41,
+          tags: ["<path>×16", "<g>×11", "<linearGradient>×4", "<stop>×8"],
+        },
+      ];
+
+      const SNIPPETS = {
+        release: `# Download prebuilt Apple Silicon single binary (~16 MB, includes embedded Studio)
+curl -fsSL https://github.com/tyrchen/unlimited-svg-rs/releases/latest/download/unlimited-svg-v0.1.0-aarch64-apple-darwin.tar.gz \\
+  | tar -xz -C /usr/local/bin
+
+# Verify Metal 4 device & launch Web Studio with 4 built-in preset samples
+unlimited-svg doctor
+unlimited-svg serve --precision q4 --open`,
+        cargo: `# Install directly from crates.io (Apple Silicon + Xcode Metal toolchain)
+cargo install unlimited-svg-cli
+
+# Or build from source
+git clone https://github.com/tyrchen/unlimited-svg-rs.git
+cd unlimited-svg-rs
+make install`,
+        cli: `# Launch embedded Web Studio (Q4: 3.83 GiB flat VRAM, ~270 tok/s)
+unlimited-svg serve --precision q4 --open
+
+# Convert a single raster image to clean semantic SVG
+unlimited-svg trace samples/prism-icon.png -o prism-icon.svg --precision q4
+
+# Full-precision BF16 with JSON telemetry
+unlimited-svg trace samples/alpine-sunset.png -o alpine-sunset.svg --precision bf16 --json`,
+        rust: `use unlimited_svg::{EngineConfig, Precision, SvgEngine, TraceOptions};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let config = EngineConfig::default().with_precision(Precision::Q4);
+    let mut engine = SvgEngine::from_pretrained(config).await?;
+
+    let result = engine.trace_file("samples/prism-icon.png", &TraceOptions::default())?;
+    if let Some(svg) = result.svg {
+        std::fs::write("prism-icon.svg", svg)?;
+        println!(
+            "Generated {} bytes @ {:.1} tok/s",
+            result.stats.map_or(0, |s| s.bytes),
+            result.metrics.decode_tokens_per_sec,
+        );
+    }
+    Ok(())
+}`,
+      };
+
+      const I18N = {
+        zh: {
+          nav_showcase: "样本对比",
+          nav_features: "核心特性",
+          nav_benchmarks: "性能实测",
+          nav_quickstart: "快速开始",
+          nav_arch: "系统架构",
+          hero_badge: "v0.1.0 · 零 MLX 原生 Metal 4 AOT · 193 KB 着色器库 · 32/32 精确对齐",
+          hero_title: "在原生 Apple Metal 4 上以 270 tok/s 生成矢量 SVG。",
+          hero_lead:
+            "纯 Rust、零 MLX、零 Python 依赖的 baidu/Unlimited-SVG 推理引擎、统一 CLI、HTTP/SSE 服务与内嵌 Web Studio——仅需 3.83 GiB 恒定显存，将图标、插画与技术图转为干净可编辑的语义 SVG。",
+          cta_download: "下载 macOS 预编译版",
+          cta_showcase: "体验交互式样本对比",
+          kpi1_label: "Q4 原生 Metal 4 解码速度",
+          kpi1_sub: "较 PyTorch MPS 提速 24× · 全精度 BF16 达 178.9 tok/s",
+          kpi2_label: "恒定有界 GPU 显存",
+          kpi2_sub: "较 PyTorch MPS（72.66 GiB OOM）降低 19×",
+          kpi3_label: "逐 Token 精确一致",
+          kpi3_sub: "BF16 与 Q4 均与 PyTorch FP32 CPU 32/32 完全一致",
+          kpi4_label: "3.34B 模型冷加载",
+          kpi4_sub: "多线程 direct-pread + 加载期 GPU 在线量化",
+          show_eyebrow: "真实 Metal 4 实测输出",
+          show_title: "原图与矢量 SVG 交互式分屏对比。",
+          show_desc:
+            "下方 4 组 SVG 均由 unlimited-svg-rs 在 Apple M5 Pro 本地实测生成（BF16，temperature 0.0，恒定 7.29 GiB 显存）。拖动中间滑块即可实时对比原始位图与浏览器直出矢量 SVG，或切换查看生成的 SVG 源码。",
+          mode_split: "分屏对比",
+          mode_vector: "仅看矢量",
+          mode_code: "查看源码",
+          bg_checker: "棋盘格",
+          bg_light: "浅底",
+          bg_dark: "深底",
+          btn_download_svg: "下载 .svg",
+          tag_original: "原始位图",
+          tag_svg: "Metal 4 SVG",
+          feat_eyebrow: "为 Apple Silicon 深度打造",
+          feat_title: "16 MB 单文件，零 Python，零 MLX。",
+          feat_desc:
+            "从底层针对 baidu/Unlimited-SVG 的 DeepEncoder（SAM-ViT-B + CLIP-L-14）与 12 层 DeepseekV2 64 专家 MoE 架构量身设计。",
+          f1_t: "零物化 SAM 全局 FlashAttention",
+          f1_d: "在单个 Metal 4 内核中融合 online softmax 与分解式相对位置偏置（rel_pos_h/w），彻底消除引发 PyTorch MPS 显存暴涨的 12.8 GB 全局注意力矩阵。",
+          f2_t: "Metal 4 NAX + 64 专家融合 MoE",
+          f2_d: "在 M5+ 启用神经加速器（mpp::tensor_ops::matmul2d）并在 M1–M4 自动回退 Metal 3.2；Top-6 路由、SwiGLU、共享专家与 4 字节 GPU Argmax 单 CommandBuffer 完成。",
+          f3_t: "加载期 GPU 在线量化（Q8 / Q4）",
+          f3_d: "直接并行 pread 官方 BF16 safetensors（0.71 秒），在 GPU 上实时将 LLM MoE 与输出头量化为 Q8（5.03 GiB）或 Q4（3.83 GiB），同时保持视觉编码器全精度 BF16。",
+          f4_t: "内嵌 Web Studio + 4 组预置样本",
+          f4_d: "执行 unlimited-svg serve --open 即刻打开 rust-embed 内嵌的 React 19 工作台：内置 4 组一键体验样本、SSE 逐段实时渲染、分屏对比与 SQLite 历史记录。",
+          f5_t: "可嵌入的纯 Rust 推理库",
+          f5_d: "核心 crate 全仓强制 #![forbid(unsafe_code)]，所有 Metal FFI 隔离在 metal-runtime 中，Motif 与桌面应用可直接进程内调用 SvgEngine::trace_file / trace_stream。",
+          f6_t: "静态 18K KV Cache 与自动 HF 缓存",
+          f6_d: "预分配 ScratchArena 与 18,432 token 静态 KV Cache（1.05 GiB），即使生成 6,000 token 复杂风景画显存依然纹丝不动，自动共享 ~/.cache/huggingface/hub。",
+          bench_eyebrow: "Apple M5 Pro 64 GiB 实测",
+          bench_title: "解码提速 16–24×，显存直降 10–19×。",
+          bench_desc:
+            "在 64 GiB Apple M5 Pro 上运行 baidu/Unlimited-SVG（3.34B），对比官方 PyTorch MPS 与 unlimited-svg-rs 在 BF16、Q8、Q4 精度下的端到端表现。",
+          c1_title: "解码吞吐对比（tok/s · 越高越好）",
+          c1_sub: "Apple M5 Pro 实测 chime-icon.png 贪心解码",
+          c2_title: "峰值显存 / 内存占用（GiB · 越低越好）",
+          c2_sub: "静态 Arena 恒定显存对比 PyTorch MPS 内存膨胀",
+          t_img: "测试图像",
+          t_rt: "运行时 / 精度",
+          t_load: "冷加载",
+          t_dec: "解码速度",
+          t_tok: "输出 Token",
+          t_tot: "总耗时",
+          t_mem: "峰值显存",
+          qs_eyebrow: "60 秒上手",
+          qs_title: "零折腾开箱即用，自动复用 HF 缓存。",
+          qs_desc: "下载 macOS 预编译单文件或通过 cargo install 安装，即刻启动内嵌 Studio，或直接在 Rust 项目中引入 unlimited-svg。",
+          tab_release: "macOS 预编译包",
+          tab_cli: "CLI 与 Studio",
+          tab_rust: "Rust 库调用",
+          btn_copy: "复制",
+          arch_eyebrow: "清晰的 Crate 分层架构",
+          arch_title: "从原生 Metal 4 着色器到内嵌 Web Studio。",
+          arch_desc: "5 个职责清晰的 crate 独立发布至 crates.io，严格隔离 unsafe 边界，零外部 ML 框架依赖。",
+          a1_t: "图像预处理与 SVG 校验",
+          a1_d: "全仓 #![forbid(unsafe_code)]，实现官方 2048×2048 EXIF + Alpha 贴白 + CatmullRom 灰底填充预处理与 roxmltree XML 统计。",
+          a2_t: "193 KB Metal 4 AOT 运行时",
+          a2_d: "唯一 objc2-metal FFI 边界，封装 5 套 AOT 着色器（SAM FlashAttention、NAX GEMM、Q8/Q4 在线量化、融合 MoE、Split-KV）与常驻集。",
+          a3_t: "DeepEncoder + MoE 引擎",
+          a3_d: "SAM-ViT-B（12 层）+ CLIP-L-14（24 层）+ 投影层 -> 1,057 视觉 token -> 12 层 DeepseekV2 64 专家 MoE 与静态 18K KV Cache。",
+          a4_t: "单二进制 CLI 与内嵌 Studio",
+          a4_d: "独立 GPU 线程 Actor、Axum HTTP/SSE 服务、SQLite 历史库，以及通过 rust-embed 打入的 React 19 Studio 与 4 组预置样本。",
+        },
+      };
+
+      // Save English defaults
+      const EN_MAP = {};
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        EN_MAP[el.getAttribute("data-i18n")] = el.textContent.trim();
+      });
+
+      let lang = "en";
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("lang") === "zh" || (!params.get("lang") && localStorage.getItem("usvg_pages_lang") === "zh")) {
+        lang = "zh";
+      }
+
+      let activeSampleIdx = 0;
+      let viewMode = "split";
+      let canvasBg = "checker";
+      let splitPos = 50;
+      const svgCache = {};
+
+      const sampleListEl = document.getElementById("sample-list");
+      const compareWrap = document.getElementById("compare-wrap");
+      const compareFrame = document.getElementById("compare-frame");
+      const imgOrig = document.getElementById("img-original");
+      const imgSvg = document.getElementById("img-svg");
+      const overlay = document.getElementById("compare-overlay");
+      const divider = document.getElementById("compare-divider");
+      const handle = document.getElementById("compare-handle");
+      const tagLeft = document.getElementById("tag-left");
+      const tagRight = document.getElementById("tag-right");
+      const sliderRow = document.getElementById("slider-row");
+      const splitSlider = document.getElementById("split-slider");
+      const codeBox = document.getElementById("svg-code-box");
+      const metricsEl = document.getElementById("sample-metrics");
+      const tagsEl = document.getElementById("sample-tags");
+      const downloadLink = document.getElementById("download-svg");
+
+      function renderSampleList() {
+        sampleListEl.innerHTML = "";
+        SAMPLES.forEach((s, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sample-card" + (idx === activeSampleIdx ? " active" : "");
+          const title = lang === "zh" ? s.name_zh : s.name_en;
+          const cat = lang === "zh" ? s.cat_zh : s.cat_en;
+          btn.innerHTML = `
+            <img src="${s.orig}" alt="${title}" />
+            <div>
+              <div class="sample-card-title">${title}</div>
+              <div class="sample-card-meta">${cat} · <span class="mono">${s.svgKb}</span></div>
+              <div class="sample-card-meta mono">${s.tokens} tok · ${s.tps}</div>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            activeSampleIdx = idx;
+            renderShowcase();
+          });
+          sampleListEl.appendChild(btn);
+        });
+      }
+
+      function applySplit(val) {
+        splitPos = Math.max(0, Math.min(100, val));
+        splitSlider.value = String(splitPos);
+        if (viewMode === "vector") {
+          overlay.style.clipPath = "inset(0 0 0 0%)";
+          imgOrig.style.display = "none";
+          divider.style.display = "none";
+          handle.style.display = "none";
+          tagLeft.style.display = "none";
+          tagRight.style.display = "block";
+          sliderRow.style.display = "none";
+        } else {
+          overlay.style.clipPath = `inset(0 0 0 ${splitPos}%)`;
+          imgOrig.style.display = "block";
+          divider.style.display = "block";
+          handle.style.display = "flex";
+          divider.style.left = `${splitPos}%`;
+          handle.style.left = `${splitPos}%`;
+          tagLeft.style.display = "block";
+          tagRight.style.display = "block";
+          sliderRow.style.display = "flex";
+        }
+      }
+
+      async function loadSvgCode(sample) {
+        if (svgCache[sample.id]) {
+          codeBox.textContent = svgCache[sample.id];
+          return;
+        }
+        codeBox.textContent = lang === "zh" ? "正在加载 SVG 源码…" : "Loading SVG markup…";
+        try {
+          const r = await fetch(sample.svg);
+          const txt = await r.text();
+          svgCache[sample.id] = txt;
+          if (SAMPLES[activeSampleIdx].id === sample.id) {
+            codeBox.textContent = txt;
+          }
+        } catch {
+          codeBox.textContent = "<!-- Unable to load SVG source -->";
+        }
+      }
+
+      function renderShowcase() {
+        const s = SAMPLES[activeSampleIdx];
+        renderSampleList();
+        imgOrig.src = s.orig;
+        imgSvg.src = s.svg;
+        downloadLink.href = s.svg;
+        downloadLink.setAttribute("download", `${s.id}.svg`);
+        metricsEl.textContent = `${s.origKb} → ${s.svgKb} · ${s.elements} els · ${s.tokens} tok @ ${s.tps} (${s.total})`;
+        tagsEl.innerHTML = s.tags.map((t) => `<span class="tag-pill mono">${t.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>`).join("");
+
+        compareFrame.classList.remove("bg-checker", "bg-light", "bg-dark");
+        compareFrame.classList.add(`bg-${canvasBg}`);
+
+        if (viewMode === "code") {
+          compareWrap.style.display = "none";
+          codeBox.style.display = "block";
+          void loadSvgCode(s);
+        } else {
+          compareWrap.style.display = "flex";
+          codeBox.style.display = "none";
+          applySplit(splitPos);
+        }
+      }
+
+      // Pointer drag on compare frame
+      let dragging = false;
+      const updateFromPointer = (e) => {
+        if (viewMode !== "split") return;
+        const rect = compareFrame.getBoundingClientRect();
+        const pct = ((e.clientX - rect.left) / rect.width) * 100;
+        applySplit(Math.round(pct));
+      };
+      compareFrame.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        compareFrame.setPointerCapture(e.pointerId);
+        updateFromPointer(e);
+      });
+      compareFrame.addEventListener("pointermove", (e) => {
+        if (dragging) updateFromPointer(e);
+      });
+      compareFrame.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+      splitSlider.addEventListener("input", (e) => applySplit(parseInt(e.target.value, 10)));
+
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          viewMode = btn.dataset.mode;
+          document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+          renderShowcase();
+        });
+      });
+
+      document.querySelectorAll("[data-bg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          canvasBg = btn.dataset.bg;
+          document.querySelectorAll("[data-bg]").forEach((b) => b.classList.toggle("active", b === btn));
+          renderShowcase();
+        });
+      });
+
+      // Language toggle
+      const langBtn = document.getElementById("lang-toggle");
+      function applyLang() {
+        langBtn.textContent = lang === "en" ? "中文" : "English";
+        document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+        document.title =
+          lang === "zh"
+            ? "unlimited-svg-rs — 零 MLX 原生 Apple Metal 4 图像转矢量 SVG 引擎"
+            : "unlimited-svg-rs — Zero-MLX Native Apple Metal 4 Image-to-SVG Engine";
+        const dict = lang === "en" ? EN_MAP : I18N.zh;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+        renderSampleList();
+      }
+      langBtn.addEventListener("click", () => {
+        lang = lang === "en" ? "zh" : "en";
+        try {
+          localStorage.setItem("usvg_pages_lang", lang);
+        } catch {}
+        applyLang();
+      });
+
+      // Theme toggle
+      const themeBtn = document.getElementById("theme-toggle");
+      const syncThemeLabel = () => {
+        const dark = document.documentElement.classList.contains("dark");
+        themeBtn.textContent = dark ? "Light" : "Dark";
+      };
+      syncThemeLabel();
+      themeBtn.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        try {
+          localStorage.setItem("usvg_pages_theme", isDark ? "dark" : "light");
+        } catch {}
+        syncThemeLabel();
+      });
+
+      // Quickstart code tabs
+      const codeEl = document.getElementById("code-content");
+      let activeTab = "release";
+      const renderTab = (tab) => {
+        activeTab = tab;
+        codeEl.textContent = SNIPPETS[tab];
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.tab === tab);
+        });
+      };
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => renderTab(b.dataset.tab));
+      });
+      renderTab("release");
+
+      const copyBtn = document.getElementById("copy-code");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(SNIPPETS[activeTab]);
+          copyBtn.textContent = lang === "zh" ? "已复制" : "Copied";
+          setTimeout(() => (copyBtn.textContent = lang === "zh" ? "复制" : "Copy"), 1500);
+        } catch {
+          copyBtn.textContent = "Copy";
+        }
+      });
+
+      applyLang();
+      renderShowcase();
+    </script>
+  </body>
+</html>
